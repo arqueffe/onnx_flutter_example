@@ -1,16 +1,40 @@
 # onnx_flutter_example
 
-A new Flutter project.
+This is a simple Flutter app that runs local emotion classification with `bert-emotion` using `flutter_onnxruntime` and
+`dart_bert_tokenizer` packages.
+You can find the article about the project and the conversion process [here](https://arqueffe.github.io/works/sentiment-v0/).
 
-## Getting Started
+## Convert `bert-emotion` to ONNX
 
-This project is a starting point for a Flutter application.
+1. Install Python dependencies:
 
-A few resources to get you started if this is your first Flutter project:
+	```bash
+	pip install torch transformers
+	```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+2. Run the conversion script from the project root:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+	```bash
+	python scripts/convert_bert_emotion_to_onnx.py
+	```
+
+3. Ensure the output file exists:
+
+	```text
+	bert-emotion/model.onnx
+	```
+
+4. Run the setup script to copy the ONNX model and tokenizer files to the Flutter assets directory:
+
+    ```bash
+    python scripts/setup_assets.py
+    ```
+
+## Run the app
+
+```bash
+flutter pub get
+flutter run
+```
+
+The app loads the ONNX model on startup, takes text input, and predicts one of the 13 emotion labels.
