@@ -75,7 +75,7 @@ class _EmotionPageState extends State<EmotionPage> {
       }
       setState(() {
         _statusMessage =
-            'Failed to load model. Convert and place bert-emotion/model.onnx first.\n$error';
+            'Failed to load model. Convert and place bert-emotion/bert-emotion.onnx first.\n$error';
       });
     } finally {
       if (mounted) {

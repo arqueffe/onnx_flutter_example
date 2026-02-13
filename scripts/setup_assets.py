@@ -15,21 +15,7 @@ destination_dir = Path("assets/bert-emotion")
 destination_dir.mkdir(parents=True, exist_ok=True)
 
 # List of non-model files to copy
-files_to_move = ["vocab.txt", "config.json"]
-
-# Resolve model filename from available candidates
-model_candidates = ["model.onnx", "bert-emotion.onnx"]
-resolved_model = next(
-    (name for name in model_candidates if (source_dir / name).exists()),
-    None,
-)
-
-if resolved_model is None:
-    print(
-        f"Warning: no ONNX model found in {source_dir}. Tried {model_candidates}."
-    )
-else:
-    files_to_move.insert(0, resolved_model)
+files_to_move = ["vocab.txt", "config.json", "bert-emotion.onnx"]
 
 # Move each file from the source to the destination
 for file_name in files_to_move:

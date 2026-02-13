@@ -44,7 +44,7 @@ class BertEmotionOnnxWrapper(torch.nn.Module):
 # Export the model to ONNX format
 wrapper = BertEmotionOnnxWrapper(model)
 
-output_path = Path("bert-emotion/model.onnx")
+output_path = Path("bert-emotion/bert-emotion.onnx")
 output_path.parent.mkdir(parents=True, exist_ok=True)
 
 # Export the model to ONNX format with dynamic axes for batch size and sequence length

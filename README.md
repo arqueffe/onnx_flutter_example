@@ -21,7 +21,7 @@ You can find the article about the project and the conversion process [here](htt
 3. Ensure the output file exists:
 
 	```text
-	bert-emotion/model.onnx
+	bert-emotion/bert-emotion.onnx
 	```
 
 4. Run the setup script to copy the ONNX model and tokenizer files to the Flutter assets directory:
