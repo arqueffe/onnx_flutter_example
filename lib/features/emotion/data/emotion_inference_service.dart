@@ -62,10 +62,7 @@ class EmotionTokenizationResult {
 }
 
 class EmotionInferenceService {
-  static const List<String> _modelAssetCandidates = [
-    'assets/bert-emotion/model.onnx',
-    'assets/bert-emotion/bert-emotion.onnx',
-  ];
+  static const String _modelAsset = 'assets/bert-emotion/bert-emotion.onnx';
   static const String _vocabAsset = 'assets/bert-emotion/vocab.txt';
   static const String _configAsset = 'assets/bert-emotion/config.json';
   static const int _defaultMaxSequenceLength = 512;
@@ -291,17 +288,15 @@ class EmotionInferenceService {
   Future<String> _resolveModelAssetPath() async {
     Object? lastError;
 
-    for (final assetPath in _modelAssetCandidates) {
-      try {
-        await rootBundle.load(assetPath);
-        return assetPath;
-      } catch (error) {
-        lastError = error;
-      }
+    try {
+      await rootBundle.load(_modelAsset);
+      return _modelAsset;
+    } catch (error) {
+      lastError = error;
     }
 
     throw StateError(
-      'Could not find ONNX model in assets. Tried: $_modelAssetCandidates. '
+      'Could not find ONNX model in assets. Tried: $_modelAsset. '
       'Last error: $lastError',
     );
   }
