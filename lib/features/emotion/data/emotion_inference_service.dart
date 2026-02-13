@@ -1,12 +1,11 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:dart_bert_tokenizer/dart_bert_tokenizer.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
-import 'package:path_provider/path_provider.dart';
 
 class EmotionInferenceResult {
   final List<EmotionLabelConfidence> confidences;
@@ -48,9 +47,9 @@ class TokenizationStats {
 }
 
 class EmotionTokenizationResult {
-  final Int64List inputIds;
-  final Int64List attentionMask;
-  final Int64List tokenTypeIds;
+  final Int32List inputIds;
+  final Int32List attentionMask;
+  final Int32List tokenTypeIds;
   final TokenizationStats stats;
 
   const EmotionTokenizationResult({
@@ -93,12 +92,7 @@ class EmotionInferenceService {
 
   Future<void> load() async {
     final modelAsset = await _resolveModelAssetPath();
-    final vocabFile = await _copyAssetToAppSupport(
-      _vocabAsset,
-      outputFileName: 'vocab.txt',
-    );
-
-    final tokenizer = await WordPieceTokenizer.fromVocabFile(vocabFile.path);
+    final tokenizer = await _createTokenizerFromAsset();
 
     final configRaw = await rootBundle.loadString(_configAsset);
     final configMap = jsonDecode(configRaw) as Map<String, dynamic>;
@@ -117,7 +111,7 @@ class EmotionInferenceService {
       _labels = parsed.map((entry) => entry.value.toString()).toList();
     }
 
-    final session = await _runtime.createSessionFromAsset(modelAsset);
+    final session = await _createSessionWithFallbacks(modelAsset);
 
     await _session?.close();
     _session = session;
@@ -136,13 +130,13 @@ class EmotionInferenceService {
     final tokenizationStopwatch = Stopwatch()..start();
     final encoding = _tokenizer!.encode(normalizedText);
 
-    final inputIds = Int64List.fromList(
+    final inputIds = Int32List.fromList(
       encoding.ids.map((value) => value.toInt()).toList(),
     );
-    final attentionMask = Int64List.fromList(
+    final attentionMask = Int32List.fromList(
       encoding.attentionMask.map((value) => value.toInt()).toList(),
     );
-    final tokenTypeIds = Int64List.fromList(
+    final tokenTypeIds = Int32List.fromList(
       encoding.typeIds.map((value) => value.toInt()).toList(),
     );
     tokenizationStopwatch.stop();
@@ -257,32 +251,10 @@ class EmotionInferenceService {
     _tokenizer = null;
   }
 
-  Future<Directory> _assetCacheDirectory() async {
-    final appSupportDir = await getApplicationSupportDirectory();
-    final dir = Directory(
-      '${appSupportDir.path}${Platform.pathSeparator}bert_emotion_assets',
-    );
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
-    return dir;
-  }
-
-  Future<File> _copyAssetToAppSupport(
-    String assetPath, {
-    required String outputFileName,
-  }) async {
-    final cacheDir = await _assetCacheDirectory();
-    final file = File(
-      '${cacheDir.path}${Platform.pathSeparator}$outputFileName',
-    );
-    final data = await rootBundle.load(assetPath);
-    final bytes = data.buffer.asUint8List(
-      data.offsetInBytes,
-      data.lengthInBytes,
-    );
-    await file.writeAsBytes(bytes, flush: true);
-    return file;
+  Future<WordPieceTokenizer> _createTokenizerFromAsset() async {
+    final vocabContent = await rootBundle.loadString(_vocabAsset);
+    final vocabulary = Vocabulary.fromString(vocabContent);
+    return WordPieceTokenizer(vocab: vocabulary);
   }
 
   Future<String> _resolveModelAssetPath() async {
@@ -297,6 +269,49 @@ class EmotionInferenceService {
 
     throw StateError(
       'Could not find ONNX model in assets. Tried: $_modelAsset. '
+      'Last error: $lastError',
+    );
+  }
+
+  Future<OrtSession> _createSessionWithFallbacks(String modelAsset) async {
+    Object? assetError;
+
+    try {
+      return await _runtime.createSessionFromAsset(modelAsset);
+    } catch (error) {
+      assetError = error;
+    }
+
+    if (!kIsWeb) {
+      throw StateError(
+        'Failed to create ONNX session from asset "$modelAsset". '
+        'Error: $assetError',
+      );
+    }
+
+    final attempted = <String>[];
+    Object? lastError = assetError;
+
+    final webPaths = <String>{
+      modelAsset,
+      'assets/$modelAsset',
+      Uri.base.resolve(modelAsset).toString(),
+      Uri.base.resolve('assets/$modelAsset').toString(),
+    };
+
+    for (final path in webPaths) {
+      attempted.add(path);
+      try {
+        return await _runtime.createSession(path);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    throw StateError(
+      'Failed to create ONNX session on web. '
+      'Asset key: "$modelAsset". '
+      'Tried createSessionFromAsset and URLs: $attempted. '
       'Last error: $lastError',
     );
   }

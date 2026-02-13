@@ -22,6 +22,15 @@ input_ids = sample["input_ids"]
 attention_mask = sample["attention_mask"]
 token_type_ids = sample.get("token_type_ids")
 
+# Export ONNX with int32 inputs (web-friendly), while casting back to int64
+# inside the model forward pass for BERT compatibility.
+input_ids = input_ids.to(dtype=torch.int32)
+attention_mask = attention_mask.to(dtype=torch.int32)
+if token_type_ids is None:
+    token_type_ids = torch.zeros_like(input_ids, dtype=torch.int32)
+else:
+    token_type_ids = token_type_ids.to(dtype=torch.int32)
+
 # Wrap the model to ensure it returns logits in a way that ONNX can understand
 class BertEmotionOnnxWrapper(torch.nn.Module):
     def __init__(self, model: torch.nn.Module) -> None:
@@ -35,9 +44,9 @@ class BertEmotionOnnxWrapper(torch.nn.Module):
         token_type_ids: torch.Tensor,
     ) -> torch.Tensor:
         return self.model(
-            input_ids=input_ids,
-            attention_mask=attention_mask,
-            token_type_ids=token_type_ids,
+            input_ids=input_ids.long(),
+            attention_mask=attention_mask.long(),
+            token_type_ids=token_type_ids.long(),
             return_dict=True,
         ).logits
 
