@@ -1,3 +1,6 @@
 [submodule "bert-emotion"]
 	path = bert-emotion
 	url = https://huggingface.co/boltuix/bert-emotion
+[submodule "SmolLM2-135M-Instruct"]
+	path = SmolLM2-135M-Instruct
+	url = https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct
